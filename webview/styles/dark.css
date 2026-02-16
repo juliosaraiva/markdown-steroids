@@ -1,0 +1,20 @@
+:root {
+  --color-text: #c9d1d9;
+  --color-bg: #0d1117;
+  --color-border: #30363d;
+  --color-code-bg: #161b22;
+  --color-link: #58a6ff;
+  --color-blockquote: #8b949e;
+}
+
+.markdown-body table tr:nth-child(2n) {
+  background-color: #161b22;
+}
+
+.markdown-body table th {
+  background-color: #21262d;
+}
+
+.line-highlight {
+  background-color: rgba(255, 235, 59, 0.08) !important;
+}

@@ -1,0 +1,132 @@
+{
+  "name": "markdown-steroids",
+  "displayName": "Markdown Steroids",
+  "description": "Full-featured markdown preview with diagrams, math, syntax highlighting, and export",
+  "version": "1.0.0",
+  "publisher": "juliosaraiva",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/juliosaraiva/markdown-steroids"
+  },
+  "engines": {
+    "vscode": "^1.85.0"
+  },
+  "categories": [
+    "Other"
+  ],
+  "keywords": [
+    "markdown",
+    "preview",
+    "mermaid",
+    "math",
+    "katex",
+    "diagram",
+    "export",
+    "pdf"
+  ],
+  "activationEvents": [
+    "onLanguage:markdown"
+  ],
+  "main": "./dist/extension.js",
+  "contributes": {
+    "commands": [
+      {
+        "command": "markdownSteroids.togglePreview",
+        "title": "Toggle Markdown Preview",
+        "icon": "$(eye)",
+        "category": "Markdown Steroids"
+      },
+      {
+        "command": "markdownSteroids.exportPdf",
+        "title": "Export as PDF",
+        "category": "Markdown Steroids"
+      },
+      {
+        "command": "markdownSteroids.exportHtml",
+        "title": "Export as HTML",
+        "category": "Markdown Steroids"
+      }
+    ],
+    "menus": {
+      "editor/title": [
+        {
+          "command": "markdownSteroids.togglePreview",
+          "when": "resourceLangId == markdown",
+          "group": "navigation"
+        }
+      ],
+      "commandPalette": [
+        {
+          "command": "markdownSteroids.togglePreview",
+          "when": "resourceLangId == markdown"
+        },
+        {
+          "command": "markdownSteroids.exportPdf",
+          "when": "resourceLangId == markdown"
+        },
+        {
+          "command": "markdownSteroids.exportHtml",
+          "when": "resourceLangId == markdown"
+        }
+      ]
+    },
+    "keybindings": [
+      {
+        "command": "markdownSteroids.togglePreview",
+        "key": "ctrl+shift+v",
+        "mac": "cmd+shift+v",
+        "when": "resourceLangId == markdown"
+      }
+    ],
+    "configuration": {
+      "title": "Markdown Steroids",
+      "properties": {
+        "markdownSteroids.preview.tocVisible": {
+          "type": "boolean",
+          "default": true,
+          "description": "Show table of contents in preview"
+        },
+        "markdownSteroids.preview.fontSize": {
+          "type": "number",
+          "default": 14,
+          "description": "Preview font size in pixels"
+        },
+        "markdownSteroids.preview.theme": {
+          "type": "string",
+          "enum": [
+            "auto",
+            "light",
+            "dark"
+          ],
+          "default": "auto",
+          "description": "Preview theme"
+        }
+      }
+    }
+  },
+  "scripts": {
+    "build": "node esbuild.config.mjs",
+    "watch": "NODE_ENV=development node esbuild.config.mjs",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "lint": "tsc --noEmit",
+    "package": "vsce package",
+    "publish": "vsce publish"
+  },
+  "dependencies": {
+    "highlight.js": "^11.9.0",
+    "markdown-it": "^14.1.0"
+  },
+  "optionalDependencies": {
+    "puppeteer": "^22.0.0"
+  },
+  "devDependencies": {
+    "@types/markdown-it": "^14.1.0",
+    "@types/node": "^20.11.0",
+    "@types/vscode": "^1.85.0",
+    "esbuild": "^0.20.0",
+    "typescript": "^5.3.0",
+    "vitest": "^1.2.0"
+  }
+}
