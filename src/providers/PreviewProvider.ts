@@ -1,23 +1,15 @@
 import * as vscode from 'vscode'
 import * as path from 'path'
-import { MarkdownParser } from '../parser/MarkdownParser'
-import { TableOfContents } from '../navigation/TableOfContents'
-import { SourceMapper } from '../navigation/SourceMapper'
-import { getConfig } from '../utils/config'
-import { logger } from '../utils/logger'
+import { WebviewRenderer } from './WebviewRenderer'
 
 export class PreviewProvider {
   private panel: vscode.WebviewPanel | undefined
-  private parser: MarkdownParser
-  private toc: TableOfContents
-  private sourceMapper: SourceMapper
   private currentDocument: vscode.TextDocument | undefined
 
-  constructor(private context: vscode.ExtensionContext) {
-    this.parser = new MarkdownParser()
-    this.toc = new TableOfContents()
-    this.sourceMapper = new SourceMapper()
-  }
+  constructor(
+    private context: vscode.ExtensionContext,
+    private renderer: WebviewRenderer,
+  ) {}
 
   toggle(): void {
     const editor = vscode.window.activeTextEditor
@@ -41,27 +33,14 @@ export class PreviewProvider {
 
     const content = document.getText()
     const filePath = document.uri.fsPath
-    const parseResult = this.parser.parse(content, filePath)
+    const msg = this.renderer.renderToMessage(content, filePath)
 
-    this.sourceMapper.buildFromParseResult(parseResult)
-    const tocItems = this.toc.generate(parseResult.headings)
-
-    const sourceMapObj: Record<string, { line: number; endLine: number }> = {}
-    for (const [key, val] of parseResult.sourceMap) {
-      sourceMapObj[key] = val
-    }
-
-    this.panel.webview.postMessage({
-      type: 'update',
-      html: parseResult.html,
-      toc: tocItems,
-      sourceMap: sourceMapObj,
-    })
+    this.panel.webview.postMessage(msg)
   }
 
   dispose(): void {
     this.panel?.dispose()
-    this.parser.clearCache()
+    this.renderer.clearCache()
   }
 
   private createPanel(): void {
@@ -79,7 +58,15 @@ export class PreviewProvider {
       },
     )
 
-    this.panel.webview.html = this.getWebviewContent()
+    const asWebviewUri = (relativePath: string) => {
+      const uri = vscode.Uri.joinPath(this.context.extensionUri, relativePath)
+      return this.panel!.webview.asWebviewUri(uri).toString()
+    }
+
+    this.panel.webview.html = this.renderer.getWebviewHtml(
+      asWebviewUri,
+      this.panel.webview.cspSource,
+    )
 
     this.panel.webview.onDidReceiveMessage(
       (message) => this.handleWebviewMessage(message),
@@ -97,7 +84,7 @@ export class PreviewProvider {
       case 'jumpToLine': {
         const editor = vscode.window.activeTextEditor
         if (editor && message.lineNumber !== undefined) {
-          this.sourceMapper.jumpToSource(editor, message.lineNumber)
+          this.renderer.getSourceMapper().jumpToSource(editor, message.lineNumber)
         }
         break
       }
@@ -118,66 +105,4 @@ export class PreviewProvider {
       }
     }
   }
-
-  private getWebviewContent(): string {
-    const webviewUri = (relativePath: string) => {
-      const uri = vscode.Uri.joinPath(this.context.extensionUri, relativePath)
-      return this.panel!.webview.asWebviewUri(uri)
-    }
-
-    const webviewJs = webviewUri('dist/webview.js')
-    const baseCss = webviewUri('webview/styles/base.css')
-    const componentsCss = webviewUri('webview/styles/components.css')
-    const darkCss = webviewUri('webview/styles/dark.css')
-    const config = getConfig()
-
-    const nonce = getNonce()
-
-    return `<!DOCTYPE html>
-<html lang="en">
-<head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <meta http-equiv="Content-Security-Policy" content="
-    default-src 'none';
-    script-src 'nonce-${nonce}' https://cdn.jsdelivr.net;
-    style-src 'unsafe-inline' ${this.panel!.webview.cspSource} https://cdn.jsdelivr.net;
-    font-src https://cdn.jsdelivr.net;
-    img-src ${this.panel!.webview.cspSource} data: https:;
-  ">
-  <link rel="stylesheet" href="${baseCss}">
-  <link rel="stylesheet" href="${componentsCss}">
-  <link rel="stylesheet" href="${darkCss}" id="dark-theme" media="(prefers-color-scheme: dark)">
-  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css">
-  <style>
-    :root { --font-size: ${config.fontSize}px; }
-    .toc-sidebar { display: ${config.tocVisible ? 'block' : 'none'}; }
-  </style>
-</head>
-<body>
-  <div class="preview-container">
-    <nav class="toc-sidebar" id="toc-sidebar">
-      <div class="toc-header">Contents</div>
-      <ul id="toc-list" class="toc-list"></ul>
-    </nav>
-    <article class="markdown-body" id="preview-content">
-      <p class="loading">Loading preview...</p>
-    </article>
-  </div>
-  <script nonce="${nonce}" src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script>
-  <script nonce="${nonce}" src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js"></script>
-  <script nonce="${nonce}" src="https://cdn.jsdelivr.net/npm/mermaid@11/dist/mermaid.min.js"></script>
-  <script nonce="${nonce}" src="${webviewJs}"></script>
-</body>
-</html>`
-  }
-}
-
-function getNonce(): string {
-  let text = ''
-  const chars = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789'
-  for (let i = 0; i < 32; i++) {
-    text += chars.charAt(Math.floor(Math.random() * chars.length))
-  }
-  return text
 }
