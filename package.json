@@ -26,7 +26,8 @@
     "pdf"
   ],
   "activationEvents": [
-    "onLanguage:markdown"
+    "onLanguage:markdown",
+    "onCustomEditor:markdownSteroids.markdownPreview"
   ],
   "main": "./dist/extension.js",
   "contributes": {
@@ -73,6 +74,12 @@
     },
     "keybindings": [
       {
+        "command": "-markdown.showPreview",
+        "key": "ctrl+shift+v",
+        "mac": "cmd+shift+v",
+        "when": "resourceLangId == markdown"
+      },
+      {
         "command": "markdownSteroids.togglePreview",
         "key": "ctrl+shift+v",
         "mac": "cmd+shift+v",
@@ -103,7 +110,22 @@
           "description": "Preview theme"
         }
       }
-    }
+    },
+    "customEditors": [
+      {
+        "viewType": "markdownSteroids.markdownPreview",
+        "displayName": "Markdown Steroids Preview",
+        "selector": [
+          {
+            "filenamePattern": "*.md"
+          },
+          {
+            "filenamePattern": "*.markdown"
+          }
+        ],
+        "priority": "option"
+      }
+    ]
   },
   "scripts": {
     "build": "node esbuild.config.mjs",
